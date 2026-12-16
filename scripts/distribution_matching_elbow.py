@@ -87,6 +87,10 @@ def logged_term() -> type:
             out = distribution_matching_reward(
                 self._accessor, state, distribution=distribution
             )
+            # the estimator's temporaries grow with its buffer while it fills, and PyTorch
+            # caches each size; Windows then spills into system RAM instead of failing
+            if torch.cuda.memory_reserved() - torch.cuda.memory_allocated() > 2**31:
+                torch.cuda.empty_cache()
             x = distribution.feature(self._accessor, state)[:, 0]
             r, c = out["log_p"] - out["log_q"], distribution.clip
             counted = torch.isfinite(x)
